@@ -1,0 +1,59 @@
+function EmailCard({ email, onToggleRead }) {
+  const priorityStyles = {
+    High: 'bg-rose-100 text-rose-700',
+    Medium: 'bg-amber-100 text-amber-700',
+    Low: 'bg-emerald-100 text-emerald-700',
+  }
+
+  return (
+    <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div
+            className={`mt-2 h-2.5 w-2.5 rounded-full ${
+              email.unread ? 'bg-blue-500' : 'bg-slate-300'
+            }`}
+          />
+
+          <div>
+            <p className="text-sm font-semibold text-slate-800">{email.sender}</p>
+            <h3
+              className={`mt-1 text-base ${
+                email.unread
+                  ? 'font-semibold text-slate-800'
+                  : 'font-medium text-slate-600'
+              }`}
+            >
+              {email.subject}
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">{email.preview}</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-2">
+          <span className="text-xs text-slate-400">{email.time}</span>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              priorityStyles[email.priority]
+            }`}
+          >
+            {email.priority}
+          </span>
+        </div>
+      </div>
+
+      {onToggleRead && (
+        <div className="mt-5">
+          <button
+            onClick={() => onToggleRead(email.id)}
+            className="px-4 py-2 text-sm font-medium transition rounded-xl bg-slate-800 text-white hover:bg-slate-700"
+          >
+            Mark as {email.unread ? 'Read' : 'Unread'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default EmailCard
