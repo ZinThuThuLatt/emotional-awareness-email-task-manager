@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { getFaceLandmarker } from '../lib/faceLandmarker'
 
 function CameraMonitor({ onSuggestedFocusMode }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
+  const animationRef = useRef(null)
+  const lastVideoTimeRef = useRef(-1)
 
   const [permissionState, setPermissionState] = useState('Unknown')
   const [cameraEnabled, setCameraEnabled] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [emotionState, setEmotionState] = useState('Neutral')
+  const [blendshapeSummary, setBlendshapeSummary] = useState([])
+  const [isModelReady, setIsModelReady] = useState(false)
 
   useEffect(() => {
     const checkPermission = async () => {
@@ -20,6 +25,7 @@ function CameraMonitor({ onSuggestedFocusMode }) {
         const result = await navigator.permissions.query({ name: 'camera' })
         const formattedState =
           result.state.charAt(0).toUpperCase() + result.state.slice(1)
+
         setPermissionState(formattedState)
       } catch {
         setPermissionState('Prompt')
@@ -28,69 +34,154 @@ function CameraMonitor({ onSuggestedFocusMode }) {
 
     checkPermission()
 
-    return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop())
+    const loadModel = async () => {
+      try {
+        await getFaceLandmarker()
+        setIsModelReady(true)
+      } catch (error) {
+        console.error('Failed to load MediaPipe model:', error)
+        setCameraError('Face analysis model could not be loaded.')
       }
+    }
+
+    loadModel()
+
+    return () => {
+      stopCamera()
     }
   }, [])
 
-    const handleEnableCamera = async () => {
-        try {
-            setCameraError('')
-
-            const stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-            })
-
-            streamRef.current = stream
-
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream
-
-                videoRef.current.onloadedmetadata = async () => {
-                    try {
-                        await videoRef.current.play()
-                    } catch {
-                        setCameraError('Camera stream was granted, but the preview could not start.')
-                    }
-                }
-            }
-
-            setCameraEnabled(true)
-            setPermissionState('Granted')
-        } catch (error) {
-            setCameraEnabled(false)
-            setPermissionState('Denied')
-            setCameraError(
-            error?.name === 'NotAllowedError'
-                ? 'Camera access was denied. You can continue using manual mood input.'
-                : 'Unable to access the camera on this device.'
-            )
-        }
+  const stopCamera = () => {
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current)
+      animationRef.current = null
     }
 
-  const handleDisableCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop())
       streamRef.current = null
     }
 
     if (videoRef.current) {
+      videoRef.current.pause()
       videoRef.current.srcObject = null
     }
 
     setCameraEnabled(false)
   }
 
-  const handleEmotionChange = (event) => {
-    const value = event.target.value
-    setEmotionState(value)
+  const startDetectionLoop = async () => {
+    const faceLandmarker = await getFaceLandmarker()
 
-    if (value === 'Stressed' || value === 'Fatigued') {
-      onSuggestedFocusMode?.()
+    const detectFrame = () => {
+      const video = videoRef.current
+
+      if (!video || video.readyState < 2) {
+        animationRef.current = requestAnimationFrame(detectFrame)
+        return
+      }
+
+      if (video.currentTime !== lastVideoTimeRef.current) {
+        lastVideoTimeRef.current = video.currentTime
+
+        const result = faceLandmarker.detectForVideo(video, performance.now())
+        const blendshapes = result?.faceBlendshapes?.[0]?.categories ?? []
+
+        if (blendshapes.length > 0) {
+          const topBlendshapes = [...blendshapes]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 5)
+
+          setBlendshapeSummary(topBlendshapes)
+
+          const nextEmotionState = mapBlendshapesToEmotion(topBlendshapes)
+          setEmotionState(nextEmotionState)
+
+          if (
+            nextEmotionState === 'Possible Strain' ||
+            nextEmotionState === 'Fatigued'
+          ) {
+            onSuggestedFocusMode?.()
+          }
+        }
+      }
+
+      animationRef.current = requestAnimationFrame(detectFrame)
     }
+
+    detectFrame()
+  }
+
+  const handleEnableCamera = async () => {
+    try {
+      setCameraError('')
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+        audio: false,
+      })
+
+      console.log('stream tracks:', stream.getTracks())
+      console.log('video tracks:', stream.getVideoTracks())
+
+      streamRef.current = stream
+
+      if (!videoRef.current) {
+      setCameraError('Video element is not available.')
+      return
+    }
+
+    videoRef.current.srcObject = stream
+
+    // Switch UI immediately so React renders the <video> element branch
+    setCameraEnabled(true)
+    setPermissionState('Granted')
+
+    setTimeout(() => {
+      console.log('videoWidth:', videoRef.current?.videoWidth)
+      console.log('videoHeight:', videoRef.current?.videoHeight)
+      console.log('readyState:', videoRef.current?.readyState)
+      console.log('paused:', videoRef.current?.paused)
+      console.log('currentTime:', videoRef.current?.currentTime)
+    }, 1000)
+
+
+    // Let the browser begin loading the stream into the video element
+    await videoRef.current.play().catch((err) => {
+      console.error('play() failed:', err)
+    })
+
+    startDetectionLoop()
+  } catch (error) {
+    console.error('Camera enable failed:', error)
+    setCameraEnabled(false)
+    setCameraError('Unable to access the camera on this device.')
+
+    if (error?.name === 'NotAllowedError') {
+      setPermissionState('Denied')
+      setCameraError(
+        'Camera access was denied. You can continue using manual mood input.'
+      )
+    } else if (error?.name === 'NotFoundError') {
+      setCameraError('No camera device was found on this device.')
+    } else if (error?.name === 'NotReadableError') {
+      setCameraError('The camera is already in use by another application.')
+    } else {
+      setCameraError('Unable to access the camera on this device.')
+    }
+  }
+}
+
+     
+
+
+
+  const handleDisableCamera = () => {
+    stopCamera()
   }
 
   return (
@@ -99,7 +190,7 @@ function CameraMonitor({ onSuggestedFocusMode }) {
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Camera Mood Input</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Camera support is optional and should only start after explicit user consent.
+            Camera support is optional and only starts after explicit user consent.
           </p>
         </div>
 
@@ -129,26 +220,40 @@ function CameraMonitor({ onSuggestedFocusMode }) {
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <p className="text-sm font-medium text-slate-700">Prototype emotion state</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              For now, use this selector to simulate what the facial analysis system might detect.
+            <p className="text-sm font-medium text-slate-700">Model status</p>
+            <p className="mt-1 text-sm text-slate-600">
+              {isModelReady ? 'Face analysis model loaded' : 'Loading model...'}
             </p>
+          </div>
 
-            <select
-              value={emotionState}
-              onChange={handleEmotionChange}
-              className="w-full px-4 py-3 mt-4 border rounded-xl border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300"
-            >
-              <option value="Neutral">Neutral</option>
-              <option value="Focused">Focused</option>
-              <option value="Stressed">Stressed</option>
-              <option value="Fatigued">Fatigued</option>
-            </select>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <p className="text-sm font-medium text-slate-700">Detected state</p>
+            <p className="mt-2 text-lg font-semibold text-slate-800">{emotionState}</p>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              This is a prototype interpretation of facial-expression-related signals and should be treated as a supportive indicator, not a diagnosis.
+            </p>
+          </div>
 
-            <div className="p-3 mt-4 rounded-xl bg-white border border-slate-200">
-              <p className="text-sm text-slate-600">
-                Current detected state: <span className="font-semibold">{emotionState}</span>
-              </p>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <p className="text-sm font-medium text-slate-700">Top blendshape signals</p>
+            <div className="mt-3 space-y-2">
+              {blendshapeSummary.length > 0 ? (
+                blendshapeSummary.map((item) => (
+                  <div
+                    key={item.categoryName}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="text-slate-600">{item.categoryName}</span>
+                    <span className="font-medium text-slate-800">
+                      {item.score.toFixed(3)}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No blendshape data yet.
+                </p>
+              )}
             </div>
           </div>
 
@@ -160,17 +265,17 @@ function CameraMonitor({ onSuggestedFocusMode }) {
         </div>
 
         <div>
-          <div className="overflow-hidden border bg-slate-900 rounded-2xl border-slate-200 aspect-video">
-            {cameraEnabled ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="object-cover w-full h-full"
-              />
-            ) : (
-              <div className="flex items-center justify-center w-full h-full p-6 text-center">
+          <div className="relative overflow-hidden border bg-slate-900 rounded-2xl border-slate-200 aspect-video min-h-[260px]">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className={`object-cover w-full h-full ${cameraEnabled ? 'block' : 'hidden'}`}
+            />
+
+            {!cameraEnabled && (
+              <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
                 <p className="text-sm leading-6 text-slate-300">
                   Camera preview will appear here after the user enables access.
                 </p>
@@ -181,6 +286,39 @@ function CameraMonitor({ onSuggestedFocusMode }) {
       </div>
     </section>
   )
+}
+
+function mapBlendshapesToEmotion(blendshapes) {
+  const scores = Object.fromEntries(
+    blendshapes.map((item) => [item.categoryName, item.score])
+  )
+
+  const eyeBlink =
+    (scores.eyeBlinkLeft || 0) + (scores.eyeBlinkRight || 0)
+
+  const browDown =
+    (scores.browDownLeft || 0) + (scores.browDownRight || 0)
+
+  const mouthPress =
+    (scores.mouthPressLeft || 0) + (scores.mouthPressRight || 0)
+
+  const jawOpen = scores.jawOpen || 0
+  const smile =
+    (scores.mouthSmileLeft || 0) + (scores.mouthSmileRight || 0)
+
+  if (eyeBlink > 0.9 || jawOpen > 0.45) {
+    return 'Fatigued'
+  }
+
+  if (browDown > 0.7 || mouthPress > 0.7) {
+    return 'Possible Strain'
+  }
+
+  if (smile > 0.5) {
+    return 'Focused'
+  }
+
+  return 'Neutral'
 }
 
 export default CameraMonitor
