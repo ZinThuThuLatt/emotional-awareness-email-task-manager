@@ -1,4 +1,4 @@
-function TaskCard({ task, onToggleComplete }) {
+function TaskCard({ task, onToggleComplete, compact = false }) {
   const priorityStyles = {
     High: 'bg-rose-100 text-rose-700',
     Medium: 'bg-amber-100 text-amber-700',
@@ -13,11 +13,17 @@ function TaskCard({ task, onToggleComplete }) {
   }
 
   return (
-    <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+    <div
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${
+        compact ? 'p-4' : 'p-5'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3
-            className={`text-lg font-semibold ${
+            className={`font-semibold ${
+              compact ? 'text-base' : 'text-lg'
+            } ${
               task.status === 'Completed'
                 ? 'text-slate-400 line-through'
                 : 'text-slate-800'
@@ -37,7 +43,7 @@ function TaskCard({ task, onToggleComplete }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 mt-4 text-sm">
+      <div className={`grid grid-cols-2 gap-3 text-sm ${compact ? 'mt-3' : 'mt-4'}`}>
         <div>
           <p className="text-slate-400">Due</p>
           <p className="font-medium text-slate-700">{task.due}</p>
@@ -51,7 +57,7 @@ function TaskCard({ task, onToggleComplete }) {
         </div>
       </div>
 
-      {onToggleComplete && (
+      {onToggleComplete && !compact && (
         <div className="mt-5">
           <button
             onClick={() => onToggleComplete(task.id)}

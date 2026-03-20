@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import TaskCard from '../components/TaskCard'
 
-function Tasks({ mode, tasks, onAddTask, onToggleComplete }) {
+function Tasks({ mode, tasks, onAddTask, onToggleComplete, onExitFocusMode }) {
   const isFocusMode = mode === 'Focus Session'
   const visibleTasks = isFocusMode
     ? tasks.filter((task) => task.priority === 'High')
@@ -46,88 +46,100 @@ function Tasks({ mode, tasks, onAddTask, onToggleComplete }) {
   }
 
   return (
-    <div>
+    <div className={isFocusMode ? 'max-w-5xl' : ''}>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-800">Tasks</h1>
           <p className="mt-2 text-slate-600">
             {isFocusMode
-              ? 'Only high-priority tasks are shown to reduce overload during Focus Session.'
+              ? 'Focus Session is showing only high-priority tasks.'
               : 'Manage all current tasks in Work mode.'}
           </p>
         </div>
+
+        {isFocusMode && (
+          <button
+            onClick={onExitFocusMode}
+            className="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Exit Focus Session
+          </button>
+        )}
       </div>
 
-      <section className="p-6 mt-6 bg-white border shadow-sm rounded-2xl border-slate-200">
-        <h2 className="text-xl font-semibold text-slate-800">Create New Task</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Add a new task with a title, priority, due time, and category.
-        </p>
+      {!isFocusMode && (
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-semibold text-slate-800">Create New Task</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Add a new task with a title, priority, due time, and category.
+          </p>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 mt-5 md:grid-cols-2">
-          <input
-            type="text"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            placeholder="Task title"
-            className="px-4 py-3 border rounded-xl border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          />
+          <form onSubmit={handleSubmit} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <input
+              type="text"
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Task title"
+              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
 
-          <input
-            type="text"
-            name="category"
-            value={formData.category}
-            onChange={handleChange}
-            placeholder="Category"
-            className="px-4 py-3 border rounded-xl border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          />
+            <input
+              type="text"
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              placeholder="Category"
+              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
 
-          <input
-            type="text"
-            name="due"
-            value={formData.due}
-            onChange={handleChange}
-            placeholder="Due date or time"
-            className="px-4 py-3 border rounded-xl border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          />
+            <input
+              type="text"
+              name="due"
+              value={formData.due}
+              onChange={handleChange}
+              placeholder="Due date or time"
+              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
 
-          <select
-            name="priority"
-            value={formData.priority}
-            onChange={handleChange}
-            className="px-4 py-3 border rounded-xl border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          >
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
-
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              className="px-5 py-3 font-medium text-white transition rounded-xl bg-slate-800 hover:bg-slate-700"
+            <select
+              name="priority"
+              value={formData.priority}
+              onChange={handleChange}
+              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             >
-              Add Task
-            </button>
-          </div>
-        </form>
-      </section>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+
+            <div className="md:col-span-2">
+              <button
+                type="submit"
+                className="rounded-xl bg-slate-800 px-5 py-3 font-medium text-white transition hover:bg-slate-700"
+              >
+                Add Task
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {isFocusMode && (
-        <div className="p-4 mt-6 border bg-emerald-50 border-emerald-200 rounded-2xl">
+        <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-emerald-700">
-            Focus Session is hiding non-urgent tasks to reduce cognitive load.
+            Non-urgent tasks are hidden to reduce overload and maintain attention on top priorities.
           </p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 mt-6 lg:grid-cols-2">
+      <div className={`mt-6 grid grid-cols-1 gap-4 ${isFocusMode ? '' : 'lg:grid-cols-2'}`}>
         {visibleTasks.map((task) => (
           <TaskCard
             key={task.id}
             task={task}
-            onToggleComplete={onToggleComplete}
+            onToggleComplete={isFocusMode ? undefined : onToggleComplete}
+            compact={isFocusMode}
           />
         ))}
       </div>

@@ -1,4 +1,4 @@
-function EmailCard({ email, onToggleRead }) {
+function EmailCard({ email, onToggleRead, compact = false }) {
   const priorityStyles = {
     High: 'bg-rose-100 text-rose-700',
     Medium: 'bg-amber-100 text-amber-700',
@@ -6,7 +6,11 @@ function EmailCard({ email, onToggleRead }) {
   }
 
   return (
-    <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+    <div
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${
+        compact ? 'p-4' : 'p-5'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div
@@ -18,7 +22,9 @@ function EmailCard({ email, onToggleRead }) {
           <div>
             <p className="text-sm font-semibold text-slate-800">{email.sender}</p>
             <h3
-              className={`mt-1 text-base ${
+              className={`mt-1 ${
+                compact ? 'text-sm' : 'text-base'
+              } ${
                 email.unread
                   ? 'font-semibold text-slate-800'
                   : 'font-medium text-slate-600'
@@ -26,7 +32,9 @@ function EmailCard({ email, onToggleRead }) {
             >
               {email.subject}
             </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-500">{email.preview}</p>
+            <p className={`leading-6 text-slate-500 ${compact ? 'mt-1 text-sm' : 'mt-2 text-sm'}`}>
+              {email.preview}
+            </p>
           </div>
         </div>
 
@@ -42,11 +50,11 @@ function EmailCard({ email, onToggleRead }) {
         </div>
       </div>
 
-      {onToggleRead && (
+      {onToggleRead && !compact && (
         <div className="mt-5">
           <button
             onClick={() => onToggleRead(email.id)}
-            className="px-4 py-2 text-sm font-medium transition rounded-xl bg-slate-800 text-white hover:bg-slate-700"
+            className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
           >
             Mark as {email.unread ? 'Read' : 'Unread'}
           </button>

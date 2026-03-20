@@ -6,6 +6,8 @@ function CameraMonitor({ onSuggestedFocusMode }) {
   const streamRef = useRef(null)
   const animationRef = useRef(null)
   const lastVideoTimeRef = useRef(-1)
+  const lastDetectionAtRef = useRef(0)
+  const cooldownUntilRef = useRef(0)
 
   const [permissionState, setPermissionState] = useState('Unknown')
   const [cameraEnabled, setCameraEnabled] = useState(false)
@@ -13,6 +15,10 @@ function CameraMonitor({ onSuggestedFocusMode }) {
   const [emotionState, setEmotionState] = useState('Neutral')
   const [blendshapeSummary, setBlendshapeSummary] = useState([])
   const [isModelReady, setIsModelReady] = useState(false)
+
+  const [strainBuffer, setStrainBuffer] = useState(0)
+  const [bufferStatus, setBufferStatus] = useState('Stable')
+  const [lastPromptAt, setLastPromptAt] = useState(null)
 
   useEffect(() => {
     const checkPermission = async () => {
@@ -68,6 +74,46 @@ function CameraMonitor({ onSuggestedFocusMode }) {
     }
 
     setCameraEnabled(false)
+    setStrainBuffer(0)
+    setBufferStatus('Stable')
+    lastVideoTimeRef.current = -1
+    lastDetectionAtRef.current = 0
+  }
+
+  const updateDetectionBuffer = (nextEmotionState) => {
+    const now = Date.now()
+
+    setStrainBuffer((previous) => {
+      let nextValue = previous
+
+      if (nextEmotionState === 'Possible Strain') {
+        nextValue = Math.min(previous + 2, 12)
+      } else if (nextEmotionState === 'Fatigued') {
+        nextValue = Math.min(previous + 3, 12)
+      } else if (nextEmotionState === 'Neutral') {
+        nextValue = Math.max(previous - 1, 0)
+      } else if (nextEmotionState === 'Focused') {
+        nextValue = Math.max(previous - 2, 0)
+      }
+
+      if (nextValue >= 8) {
+        setBufferStatus('High risk of overload')
+      } else if (nextValue >= 4) {
+        setBufferStatus('Monitoring repeated strain')
+      } else {
+        setBufferStatus('Stable')
+      }
+
+      const cooldownActive = now < cooldownUntilRef.current
+
+      if (nextValue >= 8 && !cooldownActive) {
+        cooldownUntilRef.current = now + 30000
+        setLastPromptAt(new Date().toLocaleTimeString())
+        onSuggestedFocusMode?.()
+      }
+
+      return nextValue
+    })
   }
 
   const startDetectionLoop = async () => {
@@ -84,24 +130,24 @@ function CameraMonitor({ onSuggestedFocusMode }) {
       if (video.currentTime !== lastVideoTimeRef.current) {
         lastVideoTimeRef.current = video.currentTime
 
-        const result = faceLandmarker.detectForVideo(video, performance.now())
-        const blendshapes = result?.faceBlendshapes?.[0]?.categories ?? []
+        const now = performance.now()
 
-        if (blendshapes.length > 0) {
-          const topBlendshapes = [...blendshapes]
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 5)
+        if (now - lastDetectionAtRef.current > 1200) {
+          lastDetectionAtRef.current = now
 
-          setBlendshapeSummary(topBlendshapes)
+          const result = faceLandmarker.detectForVideo(video, now)
+          const blendshapes = result?.faceBlendshapes?.[0]?.categories ?? []
 
-          const nextEmotionState = mapBlendshapesToEmotion(topBlendshapes)
-          setEmotionState(nextEmotionState)
+          if (blendshapes.length > 0) {
+            const topBlendshapes = [...blendshapes]
+              .sort((a, b) => b.score - a.score)
+              .slice(0, 5)
 
-          if (
-            nextEmotionState === 'Possible Strain' ||
-            nextEmotionState === 'Fatigued'
-          ) {
-            onSuggestedFocusMode?.()
+            setBlendshapeSummary(topBlendshapes)
+
+            const nextEmotionState = mapBlendshapesToEmotion(topBlendshapes)
+            setEmotionState(nextEmotionState)
+            updateDetectionBuffer(nextEmotionState)
           }
         }
       }
@@ -131,54 +177,47 @@ function CameraMonitor({ onSuggestedFocusMode }) {
       streamRef.current = stream
 
       if (!videoRef.current) {
-      setCameraError('Video element is not available.')
-      return
-    }
+        setCameraError('Video element is not available.')
+        return
+      }
 
-    videoRef.current.srcObject = stream
+      videoRef.current.srcObject = stream
+      setCameraEnabled(true)
+      setPermissionState('Granted')
 
-    // Switch UI immediately so React renders the <video> element branch
-    setCameraEnabled(true)
-    setPermissionState('Granted')
+      setTimeout(() => {
+        console.log('videoWidth:', videoRef.current?.videoWidth)
+        console.log('videoHeight:', videoRef.current?.videoHeight)
+        console.log('readyState:', videoRef.current?.readyState)
+        console.log('paused:', videoRef.current?.paused)
+        console.log('currentTime:', videoRef.current?.currentTime)
+      }, 1000)
 
-    setTimeout(() => {
-      console.log('videoWidth:', videoRef.current?.videoWidth)
-      console.log('videoHeight:', videoRef.current?.videoHeight)
-      console.log('readyState:', videoRef.current?.readyState)
-      console.log('paused:', videoRef.current?.paused)
-      console.log('currentTime:', videoRef.current?.currentTime)
-    }, 1000)
+      await videoRef.current.play().catch((err) => {
+        console.error('play() failed:', err)
+      })
 
+      startDetectionLoop()
+    } catch (error) {
+      console.error('Camera enable failed:', error)
+      setCameraEnabled(false)
+      setStrainBuffer(0)
+      setBufferStatus('Stable')
 
-    // Let the browser begin loading the stream into the video element
-    await videoRef.current.play().catch((err) => {
-      console.error('play() failed:', err)
-    })
-
-    startDetectionLoop()
-  } catch (error) {
-    console.error('Camera enable failed:', error)
-    setCameraEnabled(false)
-    setCameraError('Unable to access the camera on this device.')
-
-    if (error?.name === 'NotAllowedError') {
-      setPermissionState('Denied')
-      setCameraError(
-        'Camera access was denied. You can continue using manual mood input.'
-      )
-    } else if (error?.name === 'NotFoundError') {
-      setCameraError('No camera device was found on this device.')
-    } else if (error?.name === 'NotReadableError') {
-      setCameraError('The camera is already in use by another application.')
-    } else {
-      setCameraError('Unable to access the camera on this device.')
+      if (error?.name === 'NotAllowedError') {
+        setPermissionState('Denied')
+        setCameraError(
+          'Camera access was denied. You can continue using manual mood input.'
+        )
+      } else if (error?.name === 'NotFoundError') {
+        setCameraError('No camera device was found on this device.')
+      } else if (error?.name === 'NotReadableError') {
+        setCameraError('The camera is already in use by another application.')
+      } else {
+        setCameraError('Unable to access the camera on this device.')
+      }
     }
   }
-}
-
-     
-
-
 
   const handleDisableCamera = () => {
     stopCamera()
@@ -235,6 +274,36 @@ function CameraMonitor({ onSuggestedFocusMode }) {
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-medium text-slate-700">Detection buffer</p>
+              <span className="text-sm font-semibold text-slate-800">
+                {strainBuffer} / 12
+              </span>
+            </div>
+
+            <div className="w-full h-3 mt-3 overflow-hidden rounded-full bg-slate-200">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  strainBuffer >= 8
+                    ? 'bg-rose-500'
+                    : strainBuffer >= 4
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+                style={{ width: `${(strainBuffer / 12) * 100}%` }}
+              />
+            </div>
+
+            <p className="mt-3 text-sm text-slate-600">{bufferStatus}</p>
+
+            {lastPromptAt && (
+              <p className="mt-2 text-xs text-slate-500">
+                Last focus suggestion: {lastPromptAt}
+              </p>
+            )}
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
             <p className="text-sm font-medium text-slate-700">Top blendshape signals</p>
             <div className="mt-3 space-y-2">
               {blendshapeSummary.length > 0 ? (
@@ -250,9 +319,7 @@ function CameraMonitor({ onSuggestedFocusMode }) {
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-slate-500">
-                  No blendshape data yet.
-                </p>
+                <p className="text-sm text-slate-500">No blendshape data yet.</p>
               )}
             </div>
           </div>

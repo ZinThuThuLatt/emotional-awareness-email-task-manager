@@ -22,6 +22,10 @@ function App() {
     setMode('Focus Session')
   }
 
+  const handleExitFocusMode = () => {
+    setMode('Work')
+  }
+
   const handleAddTask = (newTask) => {
     setTasks((prevTasks) => [
       {
@@ -73,7 +77,14 @@ function App() {
   const renderPage = () => {
     switch (currentPage) {
       case 'Dashboard':
-        return <Dashboard mode={mode} tasks={tasks} emails={emails} />
+        return (
+          <Dashboard
+            mode={mode}
+            tasks={tasks}
+            emails={emails}
+            onExitFocusMode={handleExitFocusMode}
+          />
+        )
       case 'Tasks':
         return (
           <Tasks
@@ -81,6 +92,7 @@ function App() {
             tasks={tasks}
             onAddTask={handleAddTask}
             onToggleComplete={handleToggleTaskComplete}
+            onExitFocusMode={handleExitFocusMode}
           />
         )
       case 'Email':
@@ -90,6 +102,7 @@ function App() {
             emails={emails}
             onAddEmail={handleAddEmail}
             onToggleRead={handleToggleEmailRead}
+            onExitFocusMode={handleExitFocusMode}
           />
         )
       case 'Mood Monitor':
@@ -102,14 +115,23 @@ function App() {
       case 'Breathing':
         return <Breathing mode={mode} />
       default:
-        return <Dashboard mode={mode} tasks={tasks} emails={emails} />
+        return (
+          <Dashboard
+            mode={mode}
+            tasks={tasks}
+            emails={emails}
+            onExitFocusMode={handleExitFocusMode}
+          />
+        )
     }
   }
+
+  const isFocusMode = mode === 'Focus Session'
 
   return (
     <div
       className={`h-screen transition-colors ${
-        mode === 'Work' ? 'bg-slate-100' : 'bg-emerald-50'
+        isFocusMode ? 'bg-emerald-50' : 'bg-slate-100'
       }`}
     >
       <div className="grid h-full grid-cols-12">
@@ -122,7 +144,11 @@ function App() {
           />
         </div>
 
-        <main className="col-span-12 p-6 overflow-y-auto md:col-span-8 lg:col-span-9 xl:col-span-10">
+        <main
+          className={`col-span-12 overflow-y-auto p-6 transition-all md:col-span-8 lg:col-span-9 xl:col-span-10 ${
+            isFocusMode ? 'md:px-10 lg:px-14' : ''
+          }`}
+        >
           {renderPage()}
         </main>
       </div>
