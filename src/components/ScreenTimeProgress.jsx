@@ -1,3 +1,5 @@
+import Input from './ui/Input'
+
 function ScreenTimeProgress({
   mode,
   sessionType,
@@ -24,11 +26,13 @@ function ScreenTimeProgress({
   const isBreak = sessionType === 'break'
 
   return (
-    <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-slate-800">Screen Time</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Screen Time
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {isBreak
               ? 'Break session is currently active.'
               : `Productive timer is running in ${mode}.`}
@@ -36,12 +40,16 @@ function ScreenTimeProgress({
         </div>
 
         <div className="text-right">
-          <p className="text-lg font-bold text-slate-800">{elapsedMinutes} min</p>
-          <p className="text-xs text-slate-400">of {targetMinutes} min</p>
+          <p className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            {elapsedMinutes} min
+          </p>
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            of {targetMinutes} min
+          </p>
         </div>
       </div>
 
-      <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+      <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
         <div
           className={`h-full rounded-full transition-all ${
             isBreak
@@ -54,45 +62,55 @@ function ScreenTimeProgress({
         />
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+      <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>{Math.round(progress)}% completed</span>
         <span>{remaining} min remaining</span>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3">
-        <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-xs font-medium text-slate-700">
+        <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
+          <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
             Completed productive sessions: {completedSessions}
           </p>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
+          <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
             {motivationalQuote}
           </p>
         </div>
 
-        <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-xs font-medium text-slate-700">Session settings</p>
+        <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
+          <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+            Session settings
+          </p>
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-slate-500">Focus (min)</label>
-              <input
-                type="number"
-                min="1"
-                value={focusDurationMinutes}
-                onChange={(e) => onFocusDurationChange(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+              <label className="text-xs text-slate-500 dark:text-slate-400">
+                Focus (min)
+              </label>
+              <div className="mt-1">
+                <Input
+                  type="number"
+                  name="focusDuration"
+                  value={focusDurationMinutes}
+                  onChange={(e) => onFocusDurationChange(Number(e.target.value))}
+                  placeholder="Focus"
+                />
+              </div>
             </div>
 
             <div>
-              <label className="text-xs text-slate-500">Break (min)</label>
-              <input
-                type="number"
-                min="1"
-                value={breakDurationMinutes}
-                onChange={(e) => onBreakDurationChange(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+              <label className="text-xs text-slate-500 dark:text-slate-400">
+                Break (min)
+              </label>
+              <div className="mt-1">
+                <Input
+                  type="number"
+                  name="breakDuration"
+                  value={breakDurationMinutes}
+                  onChange={(e) => onBreakDurationChange(Number(e.target.value))}
+                  placeholder="Break"
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -85,19 +85,32 @@ function Sidebar({
         })}
       </nav>
 
-      <ScreenTimeProgress
-        mode={mode}
-        sessionType={sessionType}
-        elapsedMinutes={elapsedMinutes}
-        targetMinutes={targetMinutes}
-        completedSessions={completedSessions}
-        focusDurationMinutes={focusDurationMinutes}
-        breakDurationMinutes={breakDurationMinutes}
-        onFocusDurationChange={onFocusDurationChange}
-        onBreakDurationChange={onBreakDurationChange}
-      />
+      <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
+        <div className="mb-4">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Session Controls
+          </p>
+          <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            Track productive time and switch between full visibility and protected focus.
+          </p>
+        </div>
 
-      <ModeToggle mode={mode} onToggle={onToggleMode} />
+        <ScreenTimeProgress
+          mode={mode}
+          sessionType={sessionType}
+          elapsedMinutes={elapsedMinutes}
+          targetMinutes={targetMinutes}
+          completedSessions={completedSessions}
+          focusDurationMinutes={focusDurationMinutes}
+          breakDurationMinutes={breakDurationMinutes}
+          onFocusDurationChange={onFocusDurationChange}
+          onBreakDurationChange={onBreakDurationChange}
+        />
+
+        <div className="mt-4">
+          <ModeToggle mode={mode} onToggle={onToggleMode} />
+        </div>
+      </div>
 
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
         <div className="flex items-center justify-between gap-3">

@@ -191,43 +191,48 @@ function App() {
   }
 
   return (
-    <div
-      className={`h-screen transition-colors ${
-        isFocusMode
-          ? 'bg-emerald-50 dark:bg-slate-950'
-          : 'bg-slate-100 dark:bg-slate-950'
-      }`}
-    >
-      <div className="grid h-full grid-cols-12">
-        <div className="col-span-12 md:col-span-4 lg:col-span-3 xl:col-span-2">
-          <Sidebar
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-            mode={mode}
-            onToggleMode={handleToggleMode}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            sessionType={sessionType}
-            elapsedMinutes={elapsedMinutes}
-            targetMinutes={targetMinutes}
-            completedSessions={completedSessions}
-            focusDurationMinutes={focusDurationMinutes}
-            breakDurationMinutes={breakDurationMinutes}
-            onFocusDurationChange={handleFocusDurationChange}
-            onBreakDurationChange={handleBreakDurationChange}
-          />
-        </div>
-
-        <main
-          className={`col-span-12 overflow-y-auto p-6 transition-all md:col-span-8 lg:col-span-9 xl:col-span-10 ${
-            isFocusMode ? 'md:px-10 lg:px-14' : ''
-          }`}
-        >
-          {renderPage()}
-        </main>
+  <div
+    className={`min-h-screen transition-colors ${
+      isFocusMode
+        ? 'bg-emerald-50 dark:bg-slate-950'
+        : 'bg-slate-100 dark:bg-slate-950'
+    }`}
+  >
+    <div className="grid min-h-screen grid-cols-12">
+      <div className="col-span-12 md:col-span-4 lg:col-span-3 xl:col-span-2">
+        <Sidebar
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          mode={mode}
+          onToggleMode={handleToggleMode}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          sessionType={sessionType}
+          elapsedMinutes={elapsedMinutes}
+          targetMinutes={targetMinutes}
+          completedSessions={completedSessions}
+          focusDurationMinutes={focusDurationMinutes}
+          breakDurationMinutes={breakDurationMinutes}
+          onFocusDurationChange={handleFocusDurationChange}
+          onBreakDurationChange={handleBreakDurationChange}
+        />
       </div>
+
+      <main
+        className={`col-span-12 min-h-screen overflow-y-auto p-6 transition-all md:col-span-8 lg:col-span-9 xl:col-span-10 ${
+          isFocusMode ? 'md:px-10 lg:px-14' : ''
+        } ${
+          isFocusMode
+            ? 'bg-emerald-50 dark:bg-slate-950'
+            : 'bg-slate-100 dark:bg-slate-950'
+        }`}
+      >
+        {renderPage()}
+      </main>
     </div>
-  )
+  </div>
+)
+
 }
 
 export default App
