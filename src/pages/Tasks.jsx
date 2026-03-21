@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import TaskCard from '../components/TaskCard'
+import PageShell from '../components/ui/PageShell'
+import PageHeader from '../components/ui/PageHeader'
+import SectionCard from '../components/ui/SectionCard'
+import StatusBanner from '../components/ui/StatusBanner'
+import Button from '../components/ui/Button'
+import Input from '../components/ui/Input'
+import Select from '../components/ui/Select'
+import InfoPill from '../components/ui/InfoPill'
 
 function Tasks({ mode, tasks, onAddTask, onToggleComplete, onExitFocusMode }) {
   const isFocusMode = mode === 'Focus Session'
@@ -45,105 +53,111 @@ function Tasks({ mode, tasks, onAddTask, onToggleComplete, onExitFocusMode }) {
     })
   }
 
-  return (
-    <div className={isFocusMode ? 'max-w-5xl' : ''}>
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">Tasks</h1>
-          <p className="mt-2 text-slate-600">
-            {isFocusMode
-              ? 'Focus Session is showing only high-priority tasks.'
-              : 'Manage all current tasks in Work mode.'}
-          </p>
-        </div>
+  const highPriorityCount = tasks.filter((task) => task.priority === 'High').length
 
-        {isFocusMode && (
-          <button
-            onClick={onExitFocusMode}
-            className="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Exit Focus Session
-          </button>
-        )}
-      </div>
+  return (
+    <PageShell narrow={isFocusMode}>
+      {isFocusMode ? (
+        <StatusBanner
+          tone="focus"
+          eyebrow="Focus Session"
+          title="Priority task view is active"
+          description="Only high-priority tasks are shown so you can keep attention on the most important work."
+          action={
+            <Button variant="secondary" onClick={onExitFocusMode}>
+              Exit Focus Session
+            </Button>
+          }
+        />
+      ) : (
+        <PageHeader
+          eyebrow="Task Management"
+          title="Tasks"
+          description="Create, review, and complete work items while keeping priorities clear and manageable."
+        />
+      )}
 
       {!isFocusMode && (
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-800">Create New Task</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Add a new task with a title, priority, due time, and category.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              type="text"
+        <SectionCard
+          title="Create New Task"
+          description="Add a task with a title, category, due time, and priority so it can appear in your productivity workflow."
+        >
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Input
               name="title"
               value={formData.title}
               onChange={handleChange}
               placeholder="Task title"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
 
-            <input
-              type="text"
+            <Input
               name="category"
               value={formData.category}
               onChange={handleChange}
               placeholder="Category"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
 
-            <input
-              type="text"
+            <Input
               name="due"
               value={formData.due}
               onChange={handleChange}
               placeholder="Due date or time"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
 
-            <select
+            <Select
               name="priority"
               value={formData.priority}
               onChange={handleChange}
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
-            >
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
+              options={[
+                { value: 'High', label: 'High' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Low', label: 'Low' },
+              ]}
+            />
 
             <div className="md:col-span-2">
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-800 px-5 py-3 font-medium text-white transition hover:bg-slate-700"
-              >
-                Add Task
-              </button>
+              <Button type="submit">Add Task</Button>
             </div>
           </form>
-        </section>
+        </SectionCard>
       )}
 
       {isFocusMode && (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-emerald-700">
-            Non-urgent tasks are hidden to reduce overload and maintain attention on top priorities.
+        <SectionCard
+          title="Protected task list"
+          description="Non-urgent tasks are hidden during Focus Session to reduce overload and support priority-directed work."
+        >
+          <p className="text-sm leading-6 text-slate-600">
+            This view keeps only your most important tasks visible while the rest of the workspace stays quieter.
           </p>
-        </div>
+        </SectionCard>
       )}
 
-      <div className={`mt-6 grid grid-cols-1 gap-4 ${isFocusMode ? '' : 'lg:grid-cols-2'}`}>
-        {visibleTasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            onToggleComplete={isFocusMode ? undefined : onToggleComplete}
-            compact={isFocusMode}
-          />
-        ))}
-      </div>
-    </div>
+      <SectionCard
+        title={isFocusMode ? 'Priority Tasks' : 'All Tasks'}
+        description={
+          isFocusMode
+            ? 'Only high-priority tasks are shown in this reduced-distraction view.'
+            : 'Your current tasks across all categories and priorities.'
+        }
+        action={
+          <InfoPill>
+            {isFocusMode ? `${visibleTasks.length} visible` : `${highPriorityCount} high-priority`}
+          </InfoPill>
+        }
+      >
+        <div className={`grid grid-cols-1 gap-4 ${isFocusMode ? '' : 'lg:grid-cols-2'}`}>
+          {visibleTasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              onToggleComplete={isFocusMode ? undefined : onToggleComplete}
+              compact={isFocusMode}
+            />
+          ))}
+        </div>
+      </SectionCard>
+    </PageShell>
   )
 }
 

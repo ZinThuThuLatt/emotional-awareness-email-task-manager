@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
@@ -11,11 +11,59 @@ import initialEmails from './data/emails'
 function App() {
   const [currentPage, setCurrentPage] = useState('Dashboard')
   const [mode, setMode] = useState('Work')
+  const [theme, setTheme] = useState('light')
+
   const [tasks, setTasks] = useState(initialTasks)
   const [emails, setEmails] = useState(initialEmails)
 
+  const [focusDurationMinutes, setFocusDurationMinutes] = useState(90)
+  const [breakDurationMinutes, setBreakDurationMinutes] = useState(10)
+  const [sessionType, setSessionType] = useState('focus')
+  const [elapsedMinutes, setElapsedMinutes] = useState(0)
+  const [completedSessions, setCompletedSessions] = useState(0)
+
+  const isFocusMode = mode === 'Focus Session'
+  const targetMinutes =
+    sessionType === 'focus' ? focusDurationMinutes : breakDurationMinutes
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || 'light'
+    setTheme(savedTheme)
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme)
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setElapsedMinutes((prev) => {
+        const next = prev + 1
+
+        if (next >= targetMinutes) {
+          if (sessionType === 'focus') {
+            setCompletedSessions((count) => count + 1)
+            setSessionType('break')
+          } else {
+            setSessionType('focus')
+          }
+          return 0
+        }
+
+        return next
+      })
+    }, 1000) // testing mode: 1 second = 1 minute
+
+    return () => clearInterval(interval)
+  }, [sessionType, targetMinutes])
+
   const handleToggleMode = () => {
     setMode((prevMode) => (prevMode === 'Work' ? 'Focus Session' : 'Work'))
+  }
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
   }
 
   const handleActivateFocusMode = () => {
@@ -24,6 +72,22 @@ function App() {
 
   const handleExitFocusMode = () => {
     setMode('Work')
+  }
+
+  const handleFocusDurationChange = (value) => {
+    if (!value || value < 1) return
+    setFocusDurationMinutes(value)
+    if (sessionType === 'focus') {
+      setElapsedMinutes(0)
+    }
+  }
+
+  const handleBreakDurationChange = (value) => {
+    if (!value || value < 1) return
+    setBreakDurationMinutes(value)
+    if (sessionType === 'break') {
+      setElapsedMinutes(0)
+    }
   }
 
   const handleAddTask = (newTask) => {
@@ -126,12 +190,12 @@ function App() {
     }
   }
 
-  const isFocusMode = mode === 'Focus Session'
-
   return (
     <div
       className={`h-screen transition-colors ${
-        isFocusMode ? 'bg-emerald-50' : 'bg-slate-100'
+        isFocusMode
+          ? 'bg-emerald-50 dark:bg-slate-950'
+          : 'bg-slate-100 dark:bg-slate-950'
       }`}
     >
       <div className="grid h-full grid-cols-12">
@@ -141,6 +205,16 @@ function App() {
             setCurrentPage={setCurrentPage}
             mode={mode}
             onToggleMode={handleToggleMode}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            sessionType={sessionType}
+            elapsedMinutes={elapsedMinutes}
+            targetMinutes={targetMinutes}
+            completedSessions={completedSessions}
+            focusDurationMinutes={focusDurationMinutes}
+            breakDurationMinutes={breakDurationMinutes}
+            onFocusDurationChange={handleFocusDurationChange}
+            onBreakDurationChange={handleBreakDurationChange}
           />
         </div>
 

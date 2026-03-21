@@ -1,6 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
@@ -8,4 +11,9 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
   background-color: #f8fafc;
+  color: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
 }

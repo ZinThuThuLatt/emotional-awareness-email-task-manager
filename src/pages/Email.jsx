@@ -1,5 +1,14 @@
 import { useState } from 'react'
 import EmailCard from '../components/EmailCard'
+import PageShell from '../components/ui/PageShell'
+import PageHeader from '../components/ui/PageHeader'
+import SectionCard from '../components/ui/SectionCard'
+import StatusBanner from '../components/ui/StatusBanner'
+import Button from '../components/ui/Button'
+import Input from '../components/ui/Input'
+import Textarea from '../components/ui/Textarea'
+import Select from '../components/ui/Select'
+import InfoPill from '../components/ui/InfoPill'
 
 function Email({ mode, emails, onAddEmail, onToggleRead, onExitFocusMode }) {
   const isFocusMode = mode === 'Focus Session'
@@ -48,105 +57,112 @@ function Email({ mode, emails, onAddEmail, onToggleRead, onExitFocusMode }) {
     })
   }
 
-  return (
-    <div className={isFocusMode ? 'max-w-5xl' : ''}>
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">Email</h1>
-          <p className="mt-2 text-slate-600">
-            {isFocusMode
-              ? 'Focus Session is surfacing only urgent and unread messages.'
-              : 'Inbox and composed messages in Work mode.'}
-          </p>
-        </div>
+  const unreadCount = emails.filter((email) => email.unread).length
 
-        {isFocusMode && (
-          <button
-            onClick={onExitFocusMode}
-            className="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Exit Focus Session
-          </button>
-        )}
-      </div>
+  return (
+    <PageShell narrow={isFocusMode}>
+      {isFocusMode ? (
+        <StatusBanner
+          tone="focus"
+          eyebrow="Focus Session"
+          title="Protected inbox view is active"
+          description="Only urgent and unread messages are surfaced so attention stays on what matters most."
+          action={
+            <Button variant="secondary" onClick={onExitFocusMode}>
+              Exit Focus Session
+            </Button>
+          }
+        />
+      ) : (
+        <PageHeader
+          eyebrow="Communication"
+          title="Email"
+          description="Manage inbox items and compose prototype messages within a calmer, more intentional communication space."
+        />
+      )}
 
       {!isFocusMode && (
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-800">Compose Email</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Create a fake email entry for your prototype inbox.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-5 grid grid-cols-1 gap-4">
-            <input
-              type="text"
+        <SectionCard
+          title="Compose Email"
+          description="Create a prototype email entry to simulate the inbox flow used throughout the system."
+        >
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+            <Input
               name="sender"
               value={formData.sender}
               onChange={handleChange}
               placeholder="Sender name"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
 
-            <input
-              type="text"
+            <Input
               name="subject"
               value={formData.subject}
               onChange={handleChange}
               placeholder="Email subject"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
 
-            <textarea
+            <Textarea
               name="preview"
               value={formData.preview}
               onChange={handleChange}
               placeholder="Short message preview"
-              rows="4"
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
+              rows={4}
             />
 
-            <select
+            <Select
               name="priority"
               value={formData.priority}
               onChange={handleChange}
-              className="rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-300"
-            >
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
+              options={[
+                { value: 'High', label: 'High' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Low', label: 'Low' },
+              ]}
+            />
 
             <div>
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-800 px-5 py-3 font-medium text-white transition hover:bg-slate-700"
-              >
-                Add Email
-              </button>
+              <Button type="submit">Add Email</Button>
             </div>
           </form>
-        </section>
+        </SectionCard>
       )}
 
       {isFocusMode && (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-emerald-700">
-            Low-priority notifications are hidden while Focus Session is active.
+        <SectionCard
+          title="Protected inbox"
+          description="Low-priority notifications are reduced during Focus Session to support clearer attention management."
+        >
+          <p className="text-sm leading-6 text-slate-600">
+            This view prioritizes unread and urgent messages while removing less important inbox noise.
           </p>
-        </div>
+        </SectionCard>
       )}
 
-      <div className="mt-6 space-y-3">
-        {visibleEmails.map((email) => (
-          <EmailCard
-            key={email.id}
-            email={email}
-            onToggleRead={isFocusMode ? undefined : onToggleRead}
-            compact={isFocusMode}
-          />
-        ))}
-      </div>
-    </div>
+      <SectionCard
+        title={isFocusMode ? 'Priority Inbox' : 'Inbox'}
+        description={
+          isFocusMode
+            ? 'Only urgent and unread messages remain visible in this simplified inbox view.'
+            : 'Your current prototype inbox with message status and priority.'
+        }
+        action={
+          <InfoPill>
+            {isFocusMode ? `${visibleEmails.length} visible` : `${unreadCount} unread`}
+          </InfoPill>
+        }
+      >
+        <div className="space-y-3">
+          {visibleEmails.map((email) => (
+            <EmailCard
+              key={email.id}
+              email={email}
+              onToggleRead={isFocusMode ? undefined : onToggleRead}
+              compact={isFocusMode}
+            />
+          ))}
+        </div>
+      </SectionCard>
+    </PageShell>
   )
 }
 

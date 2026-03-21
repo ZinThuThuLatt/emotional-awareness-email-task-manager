@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getFaceLandmarker } from '../lib/faceLandmarker'
+import Button from './ui/Button'
+import InfoPill from './ui/InfoPill'
 
 function CameraMonitor({ onSuggestedFocusMode }) {
   const videoRef = useRef(null)
@@ -171,9 +173,6 @@ function CameraMonitor({ onSuggestedFocusMode }) {
         audio: false,
       })
 
-      console.log('stream tracks:', stream.getTracks())
-      console.log('video tracks:', stream.getVideoTracks())
-
       streamRef.current = stream
 
       if (!videoRef.current) {
@@ -184,14 +183,6 @@ function CameraMonitor({ onSuggestedFocusMode }) {
       videoRef.current.srcObject = stream
       setCameraEnabled(true)
       setPermissionState('Granted')
-
-      setTimeout(() => {
-        console.log('videoWidth:', videoRef.current?.videoWidth)
-        console.log('videoHeight:', videoRef.current?.videoHeight)
-        console.log('readyState:', videoRef.current?.readyState)
-        console.log('paused:', videoRef.current?.paused)
-        console.log('currentTime:', videoRef.current?.currentTime)
-      }, 1000)
 
       await videoRef.current.play().catch((err) => {
         console.error('play() failed:', err)
@@ -224,64 +215,62 @@ function CameraMonitor({ onSuggestedFocusMode }) {
   }
 
   return (
-    <section className="p-6 mt-8 bg-white border shadow-sm rounded-2xl border-slate-200">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-800">Camera Mood Input</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Camera support is optional and only starts after explicit user consent.
+        <div className="max-w-2xl">
+          <h3 className="text-lg font-semibold text-slate-900">Camera Analysis</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Camera support is optional and starts only after explicit consent. The prototype interprets facial-expression-related cues as supportive indicators, not diagnoses.
           </p>
         </div>
 
-        <div className="px-3 py-2 text-sm rounded-xl bg-slate-100 text-slate-700">
-          Permission: <span className="font-semibold">{permissionState}</span>
-        </div>
+        <InfoPill tone="default">
+          Permission: {permissionState}
+        </InfoPill>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 mt-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-4">
           <div className="flex flex-wrap gap-3">
             {!cameraEnabled ? (
-              <button
-                onClick={handleEnableCamera}
-                className="px-4 py-3 font-medium text-white transition rounded-xl bg-slate-800 hover:bg-slate-700"
-              >
+              <Button onClick={handleEnableCamera}>
                 Enable Camera
-              </button>
+              </Button>
             ) : (
-              <button
-                onClick={handleDisableCamera}
-                className="px-4 py-3 font-medium transition rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300"
-              >
+              <Button variant="secondary" onClick={handleDisableCamera}>
                 Disable Camera
-              </button>
+              </Button>
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <p className="text-sm font-medium text-slate-700">Model status</p>
-            <p className="mt-1 text-sm text-slate-600">
-              {isModelReady ? 'Face analysis model loaded' : 'Loading model...'}
-            </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-medium text-slate-700">Model status</p>
+              <p className="mt-2 text-base font-semibold text-slate-900">
+                {isModelReady ? 'Face analysis model loaded' : 'Loading model...'}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-medium text-slate-700">Detected state</p>
+              <p className="mt-2 text-base font-semibold text-slate-900">
+                {emotionState}
+              </p>
+            </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <p className="text-sm font-medium text-slate-700">Detected state</p>
-            <p className="mt-2 text-lg font-semibold text-slate-800">{emotionState}</p>
-            <p className="mt-2 text-xs leading-5 text-slate-500">
-              This is a prototype interpretation of facial-expression-related signals and should be treated as a supportive indicator, not a diagnosis.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-medium text-slate-700">Detection buffer</p>
-              <span className="text-sm font-semibold text-slate-800">
+              <span className="text-sm font-semibold text-slate-900">
                 {strainBuffer} / 12
               </span>
             </div>
 
-            <div className="w-full h-3 mt-3 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-200"
+              aria-label={`Detection buffer ${strainBuffer} out of 12`}
+            >
               <div
                 className={`h-full rounded-full transition-all ${
                   strainBuffer >= 8
@@ -294,7 +283,7 @@ function CameraMonitor({ onSuggestedFocusMode }) {
               />
             </div>
 
-            <p className="mt-3 text-sm text-slate-600">{bufferStatus}</p>
+            <p className="mt-3 text-sm text-slate-700">{bufferStatus}</p>
 
             {lastPromptAt && (
               <p className="mt-2 text-xs text-slate-500">
@@ -303,7 +292,7 @@ function CameraMonitor({ onSuggestedFocusMode }) {
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-medium text-slate-700">Top blendshape signals</p>
             <div className="mt-3 space-y-2">
               {blendshapeSummary.length > 0 ? (
@@ -312,46 +301,56 @@ function CameraMonitor({ onSuggestedFocusMode }) {
                     key={item.categoryName}
                     className="flex items-center justify-between text-sm"
                   >
-                    <span className="text-slate-600">{item.categoryName}</span>
-                    <span className="font-medium text-slate-800">
+                    <span className="text-slate-700">{item.categoryName}</span>
+                    <span className="font-medium text-slate-900">
                       {item.score.toFixed(3)}
                     </span>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-slate-500">No blendshape data yet.</p>
+                <p className="text-sm text-slate-600">
+                  No blendshape data yet.
+                </p>
               )}
             </div>
           </div>
 
           {cameraError && (
-            <div className="p-4 border rounded-2xl bg-rose-50 border-rose-200">
+            <div
+              className="rounded-2xl border border-rose-200 bg-rose-50 p-4"
+              role="alert"
+            >
               <p className="text-sm font-medium text-rose-700">{cameraError}</p>
             </div>
           )}
         </div>
 
         <div>
-          <div className="relative overflow-hidden border bg-slate-900 rounded-2xl border-slate-200 aspect-video min-h-[260px]">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-900 aspect-video min-h-[260px]">
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              className={`object-cover w-full h-full ${cameraEnabled ? 'block' : 'hidden'}`}
+              className={`h-full w-full object-cover ${cameraEnabled ? 'block' : 'hidden'}`}
+              aria-label="Live camera preview for mood analysis"
             />
 
             {!cameraEnabled && (
               <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
-                <p className="text-sm leading-6 text-slate-300">
+                <p className="max-w-xs text-sm leading-6 text-slate-300">
                   Camera preview will appear here after the user enables access.
                 </p>
               </div>
             )}
           </div>
+
+          <p className="mt-3 text-xs leading-5 text-slate-500">
+            The system uses repeated signals over time before suggesting a change, helping reduce false positives from single expressions or brief movements.
+          </p>
         </div>
       </div>
-    </section>
+    </div>
   )
 }
 
