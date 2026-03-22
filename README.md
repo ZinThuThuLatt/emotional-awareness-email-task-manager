@@ -1,16 +1,77 @@
-# React + Vite
+# An Emotion-Aware Adaptive Email & Task Manager to Reduce Workplace Stress
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Overview
+An interaction design prototype that rethinks traditional email and task management systems through emotional awareness with adaptive interface behaviour.
 
-Currently, two official plugins are available:
+The project addresses a common workplace problem: users are often overwhelmed by emails, deadlines, and multiple task lists. Instead of presenting the same dense interface at all times, Wellness Hub detects possible signs of overload and adapts the workspace to reduce cognitive load.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The prototype combines productivity support and wellbeing support in one system. It includes:
+- adaptive Work Mode and Focus Session views
+- email and task prioritisation
+- mood monitoring
+- camera-based strain detection using MediaPipe
+- focus/break session tracking
+- guided breathing support
+- light and dark mode
+- accessibility-aware interface decisions
 
-## React Compiler
+## Project Aim
+To design and build an emotion-aware adaptive email and task manager that reduces workplace stress by simplifying the interface, surfacing only the most important information, and offering supportive interventions when overload is detected.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Key Features
+### Productivity Features
+- Dashboard for emails, tasks, and wellness overview
+- Task management with priorities and completion states
+- Email management with unread/high-priority filtering
+- Focus/break session tracking
+- Customisable focus and break durations
 
-## Expanding the ESLint configuration
+### Adaptive Features
+- Work Mode and Focus Session
+- Focus Session hides non-urgent tasks and emails
+- Detection buffer prevents one-off facial expressions from triggering adaptation
+- User confirmation before switching into Focus Session
+- Screen-time and repeated strain cues used together for adaptive suggestions
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Wellbeing Features
+- Mood Monitor page
+- Camera permission and consent flow
+- MediaPipe-based facial-expression-related cue detection
+- Wellness trend chart
+- Guided breathing page
+- Sidebar breathing widget
+- Motivational session feedback
+
+### Accessibility Features
+- visible focus states for controls
+- text labels in addition to colour-coded states
+- user-controlled camera access
+- light and dark mode
+- clear visual hierarchy and consistent UI patterns
+
+## Design Rationale
+Traditional email and task management tools often increase stress through:
+- constant interruptions
+- notification overload
+- fragmented attention
+- complex, dense interfaces
+- lack of emotional support
+
+This prototype responds by:
+- reducing non-urgent content during high-load periods
+- preserving user agency through consent and confirmation
+- embedding stress-relief tools directly into the workflow
+- balancing productivity and wellbeing rather than treating them as separate systems
+
+## Technology Stack
+- React
+- Vite
+- Tailwind CSS
+- Recharts
+- MediaPipe Tasks Vision
+
+## How to Run the Project
+### 1. Clone the repository
+```bash
+git clone <your-repo-link>
+cd <your-project-folder>
