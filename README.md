@@ -75,3 +75,7 @@ This prototype responds by:
 ```bash
 git clone <your-repo-link>
 cd <your-project-folder>
+npm install
+npm run dev
+
+Open local URL from the terminal of your choice - http://localhost:5173 
